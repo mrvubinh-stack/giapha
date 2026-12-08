@@ -12,7 +12,7 @@
 #       GITHUB_REPO = "ten-repo-gia-pha"
 #       GITHUB_BRANCH = "main"
 #       GITHUB_PATH = "data/vutoc_giapha.json"
-#       GITHUB_TOKEN = "github_pat_..."
+#       GITHUB_TOKEN = "ghp_..."
 # ==============================================================================
 
 import base64
@@ -125,34 +125,53 @@ def parse_lines_list(text: str, fallback: List[str]) -> List[str]:
 
 
 def get_secret(key: str, default: str = "") -> str:
-    """Đọc an toàn khóa bí mật từ Streamlit Cloud Secrets nếu có."""
+    """Đọc an toàn khóa bí mật từ Streamlit Cloud Secrets (hỗ trợ cả dạng phẳng lẫn nhóm [github])."""
     try:
         if key in st.secrets:
             return str(st.secrets[key]).strip()
+        low = key.lower()
+        if low in st.secrets:
+            return str(st.secrets[low]).strip()
+        if key.startswith("GITHUB_") and "github" in st.secrets:
+            sub_key = key[len("GITHUB_"):].lower()
+            gh_sec = st.secrets["github"]
+            if sub_key in gh_sec:
+                return str(gh_sec[sub_key]).strip()
+            if key in gh_sec:
+                return str(gh_sec[key]).strip()
     except Exception:
         pass
     return os.environ.get(key, default).strip()
 
 
 def clean_github_token(raw_token: str) -> str:
-    """Làm sạch GitHub Token khỏi khoảng trắng, dấu ngoặc kép/đơn và tiền tố Bearer/token bị dán nhầm."""
+    """Làm sạch GitHub Token khỏi khoảng trắng, xuống dòng, dấu ngoặc và tiền tố Bearer/token."""
     t = (raw_token or "").strip()
     if (t.startswith('"') and t.endswith('"')) or (t.startswith("'") and t.endswith("'")):
         t = t[1:-1].strip()
     for prefix in ("Bearer ", "bearer ", "token ", "Token "):
         if t.startswith(prefix):
             t = t[len(prefix):].strip()
+    # Loại bỏ mọi khoảng trắng hoặc ký tự xuống dòng vô tình dính khi copy-paste
+    t = "".join(t.split())
+    if t in ("github_pat_...", "ghp_...", "YOUR_TOKEN", "your_token"):
+        return ""
     return t
 
 
+def is_valid_token_prefix(token: str) -> bool:
+    t = clean_github_token(token)
+    return t.startswith(("ghp_", "github_pat_", "gho_", "ghu_"))
+
+
 def mask_token_preview(token: str) -> str:
-    """Hiển thị rút gọn Token an toàn để người dùng kiểm tra đúng Token đang dùng."""
+    """Hiển thị rút gọn Token kèm độ dài để dễ phát hiện dán nhầm / cắt thiếu ký tự."""
     t = clean_github_token(token)
     if not t:
         return "Chưa cấu hình"
     if len(t) <= 10:
-        return f"{t[:3]}•••"
-    return f"{t[:7]}••••{t[-4:]}"
+        return f"{t[:3]}••• ({len(t)} ký tự)"
+    return f"{t[:7]}••••{t[-4:]} ({len(t)} ký tự)"
 
 
 # ==================== 3. THUẬT TOÁN ÂM – DƯƠNG LỊCH VIỆT NAM (HỒ NGỌC ĐỨC, UTC+7) ====================
@@ -452,16 +471,20 @@ def normalize_app_data(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # ==================== 5. KẾT NỐI GITHUB CLOUD REST API (THUẦN STDLIB) ====================
+def load_gh_config_from_secrets() -> Dict[str, Any]:
+    return {
+        "owner": get_secret("GITHUB_OWNER", ""),
+        "repo": get_secret("GITHUB_REPO", ""),
+        "branch": get_secret("GITHUB_BRANCH", "main") or "main",
+        "path": get_secret("GITHUB_PATH", "data/vutoc_giapha.json") or "data/vutoc_giapha.json",
+        "token": clean_github_token(get_secret("GITHUB_TOKEN", "")),
+        "is_private": get_secret("GITHUB_PRIVATE", "").lower() in ("1", "true", "yes"),
+    }
+
+
 def get_gh_config() -> Dict[str, Any]:
     if "gh_cfg" not in st.session_state:
-        st.session_state.gh_cfg = {
-            "owner": get_secret("GITHUB_OWNER", ""),
-            "repo": get_secret("GITHUB_REPO", ""),
-            "branch": get_secret("GITHUB_BRANCH", "main") or "main",
-            "path": get_secret("GITHUB_PATH", "data/vutoc_giapha.json") or "data/vutoc_giapha.json",
-            "token": clean_github_token(get_secret("GITHUB_TOKEN", "")),
-            "is_private": get_secret("GITHUB_PRIVATE", "").lower() in ("1", "true", "yes"),
-        }
+        st.session_state.gh_cfg = load_gh_config_from_secrets()
     return st.session_state.gh_cfg
 
 
@@ -497,9 +520,16 @@ def gh_api_request(
             raw_msg = f"HTTP {e.code}: {err_body[:160]}"
 
         if e.code == 401:
+            preview = mask_token_preview(clean_tok)
+            fmt_hint = (
+                " ⚠️ Chuỗi này KHÔNG bắt đầu bằng `ghp_` hoặc `github_pat_` (rất có thể bị dán nhầm mật khẩu hoặc thiếu chữ)."
+                if clean_tok and not is_valid_token_prefix(clean_tok)
+                else " (Token có đúng tiền tố nhưng đã hết hạn, bị GitHub tự thu hồi do lộ công khai, hoặc sao chép thiếu ký tự)."
+            )
             err_msg = (
-                "Bad credentials (401): GitHub Token không hợp lệ, đã hết hạn, bị thu hồi hoặc bị dán nhầm mật khẩu. "
-                "Hãy tạo Personal Access Token mới (ghp_... hoặc github_pat_...) và cập nhật lại trong Streamlit Secrets hoặc ô Token mới."
+                f"Bad credentials (401) — Token đang gửi: `{preview}`.{fmt_hint} "
+                "Hãy tạo Classic Token mới (`ghp_...`, tích quyền `repo`) hoặc Fine-grained Token mới (`github_pat_...`, Contents: Read & Write) "
+                "rồi cập nhật vào **Streamlit Secrets** (hoặc mục Nhập Token Thủ Công bên dưới)."
             )
         elif e.code == 403:
             err_msg = (
@@ -528,10 +558,10 @@ def test_github_connection(cfg: Dict[str, Any]) -> Tuple[bool, str]:
     if not token:
         return False, "Chưa có GitHub Token. Hãy dán Token (bắt đầu bằng `ghp_` hoặc `github_pat_`) hoặc khai báo `GITHUB_TOKEN` trong Streamlit Secrets."
 
-    if not (token.startswith("ghp_") or token.startswith("github_pat_") or token.startswith("gho_") or token.startswith("ghu_")):
+    if not is_valid_token_prefix(token):
         return False, (
             f"Chuỗi Token hiện tại (`{mask_token_preview(token)}`) không đúng định dạng GitHub Personal Access Token "
-            "(thường bắt đầu bằng `github_pat_` hoặc `ghp_`). Có thể bạn dán nhầm mật khẩu tài khoản GitHub hoặc mật khẩu Admin."
+            "(phải bắt đầu bằng `ghp_` hoặc `github_pat_`). Có thể bạn dán nhầm mật khẩu hoặc thiếu ký tự đầu."
         )
 
     ok_user, user_data, err_user = gh_api_request("https://api.github.com/user", "GET", token=token)
@@ -562,7 +592,7 @@ def test_github_connection(cfg: Dict[str, Any]) -> Tuple[bool, str]:
     if not can_push:
         return False, (
             f"⚠️ Token (@{gh_login}) xem được Repo `{owner}/{repo}` nhưng **không có quyền Ghi (Push)**. "
-            "Hãy cấp quyền **Contents: Read and write** cho Token này."
+            "Hãy cấp quyền **Contents: Read and write** (hoặc tích quyền `repo` cho Classic Token)."
         )
 
     return True, f"✅ Kết nối hoàn hảo! Tài khoản **@{gh_login}** có đầy đủ quyền đọc/ghi lên `{owner}/{repo}` (nhánh `{branch}`)."
@@ -2886,12 +2916,26 @@ def render_tab_cloud_and_security() -> None:
 
             secret_tok = clean_github_token(get_secret("GITHUB_TOKEN", ""))
             active_tok = clean_github_token(cfg.get("token", ""))
-            if active_tok:
-                tok_source = "Streamlit Secrets" if (secret_tok and active_tok == secret_tok) else "Nhập thủ công trong phiên"
-                st.caption(f"🔑 Trạng thái Token hiện tại: **`{mask_token_preview(active_tok)}`** (Nguồn: *{tok_source}*)")
-            else:
-                st.warning("🔑 Chưa có GitHub Token. Hãy dán Token vào ô bên dưới hoặc khai báo `GITHUB_TOKEN` trong Streamlit Cloud Secrets.")
+            tk_c1, tk_c2 = st.columns([2.2, 1])
+            with tk_c1:
+                if active_tok:
+                    tok_source = "Streamlit Secrets" if (secret_tok and active_tok == secret_tok) else "Nhập thủ công trong phiên"
+                    if is_valid_token_prefix(active_tok):
+                        st.success(f"🔑 Token hiện tại: **`{mask_token_preview(active_tok)}`**  \nNguồn: *{tok_source}*")
+                    else:
+                        st.error(
+                            f"⚠️ Token hiện tại (`{mask_token_preview(active_tok)}`) **sai định dạng** "
+                            "(không bắt đầu bằng `ghp_` hoặc `github_pat_`). Hãy dán lại Token chuẩn bên dưới!"
+                        )
+                else:
+                    st.warning("🔑 Chưa có GitHub Token. Hãy khai báo `GITHUB_TOKEN` trong Streamlit Secrets hoặc mở mục **Nhập Token Thủ Công** bên dưới.")
+            with tk_c2:
+                if st.button("🔄 Nạp lại từ Secrets", use_container_width=True, help="Đọc lại GITHUB_OWNER, GITHUB_REPO, GITHUB_TOKEN từ Streamlit Cloud Secrets"):
+                    st.session_state.gh_cfg = load_gh_config_from_secrets()
+                    st.toast("Đã nạp lại cấu hình từ Streamlit Secrets!", icon="🔄")
+                    st.rerun()
 
+            # Form chính KHÔNG chứa ô password để tránh 100% lỗi trình duyệt tự điền nhầm mật khẩu Admin đè Token
             with st.form("gh_cfg_form"):
                 g1, g2 = st.columns(2)
                 owner = g1.text_input("GitHub Owner / Username *", value=cfg.get("owner", ""), placeholder="vd: vutoc-motrach")
@@ -2899,14 +2943,6 @@ def render_tab_cloud_and_security() -> None:
                 g3, g4 = st.columns(2)
                 branch = g3.text_input("Nhánh (Branch)", value=cfg.get("branch", "main"))
                 path = g4.text_input("Đường dẫn tệp JSON", value=cfg.get("path", "data/vutoc_giapha.json"))
-                # Để trống mặc định để tránh trình duyệt tự động điền nhầm mật khẩu Admin đè mất Token thật!
-                new_token_input = st.text_input(
-                    "Dán GitHub Personal Access Token mới (để trống nếu giữ nguyên Token hiện tại)",
-                    value="",
-                    type="password",
-                    placeholder="github_pat_... hoặc ghp_...",
-                    help="Chống lỗi trình duyệt tự điền mật khẩu: chỉ cần dán vào ô này khi bạn muốn đổi Token mới.",
-                )
                 is_priv = st.checkbox("Kho lưu trữ Riêng tư (Private Repo)", value=cfg.get("is_private", False))
                 cmsg = st.text_input("Lời nhắn Commit", value="Cập nhật Gia phả, tùy chỉnh dòng họ, ảnh & bảo mật")
 
@@ -2916,14 +2952,12 @@ def render_tab_cloud_and_security() -> None:
                 do_push = b2.form_submit_button("⬆️ Đẩy (Push)", type="primary", use_container_width=True)
 
             if do_test or do_pull or do_push:
-                cleaned_new = clean_github_token(new_token_input)
-                effective_token = cleaned_new if cleaned_new else active_tok
                 st.session_state.gh_cfg = {
                     "owner": owner.strip(),
                     "repo": repo.strip(),
                     "branch": branch.strip() or "main",
                     "path": path.strip() or "data/vutoc_giapha.json",
-                    "token": effective_token,
+                    "token": active_tok,
                     "is_private": is_priv,
                 }
                 if do_test:
@@ -2953,6 +2987,32 @@ def render_tab_cloud_and_security() -> None:
                     else:
                         st.error(msg)
 
+            # Tách riêng hộp nhập Token thủ công để chống 100% việc trình duyệt autofill mật khẩu Admin
+            with st.expander("🔑 Nhập / Thay Đổi GitHub Token Thủ Công (Chống trình duyệt tự điền nhầm mật khẩu)", expanded=(not active_tok or not is_valid_token_prefix(active_tok))):
+                with st.form("manual_token_form", clear_on_submit=True):
+                    manual_tok = st.text_input(
+                        "Dán GitHub Personal Access Token (ghp_... hoặc github_pat_...)",
+                        placeholder="ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+                        help="Lưu ý: Dùng ô văn bản thường để trình duyệt không tự điền mật khẩu Admin. Sau khi bấm Áp Dụng, Token sẽ được ẩn đi và chỉ giữ trong phiên làm việc.",
+                    )
+                    apply_tok = st.form_submit_button("💾 Áp Dụng & Kiểm Tra Token Ngay", type="primary", use_container_width=True)
+                if apply_tok:
+                    cleaned = clean_github_token(manual_tok)
+                    if not cleaned:
+                        st.error("Bạn chưa dán chuỗi Token hợp lệ.")
+                    elif not is_valid_token_prefix(cleaned):
+                        st.error(
+                            f"Chuỗi bạn dán (`{mask_token_preview(cleaned)}`) không bắt đầu bằng `ghp_` hoặc `github_pat_`. "
+                            "Hãy kiểm tra lại đúng Personal Access Token tạo từ GitHub Settings."
+                        )
+                    else:
+                        st.session_state.gh_cfg["token"] = cleaned
+                        ok_t, msg_t = test_github_connection(st.session_state.gh_cfg)
+                        if ok_t:
+                            st.success(msg_t)
+                        else:
+                            st.error(msg_t)
+
             with st.expander("🕒 Lịch sử 10 phiên bản Commit gần nhất & Khôi phục"):
                 if st.button("🔄 Tải danh sách phiên bản"):
                     commits = fetch_github_commits(get_gh_config(), 10)
@@ -2975,23 +3035,23 @@ def render_tab_cloud_and_security() -> None:
 
         with c_right:
             st.markdown('<div class="heritage-card-gold">', unsafe_allow_html=True)
-            st.markdown("#### 🛠️ Xử Lý Nhanh Lỗi `Bad credentials` (401)")
+            st.markdown("#### 🛠️ Cách Tạo Token Đúng Chuẩn 100% (Hết Lỗi 401)")
             st.markdown(
                 """
-                Nếu gặp **`Bad credentials`**, hãy tạo Token mới chuẩn trong 1 phút:
-                1. Vào GitHub → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-                2. Mục **Repository access**: chọn **Only select repositories** → chọn đúng Repo gia phả.
-                3. Mục **Permissions → Repository permissions → Contents**: đổi sang **Read and write** → bấm **Generate token**.
-                4. Sao chép chuỗi bắt đầu bằng `github_pat_...` (hoặc `ghp_...` nếu dùng Classic Token tích mục `repo`).
-                5. Dán vào **Streamlit Cloud → Settings → Secrets**:
+                **Cách dễ nhất (Classic Token — ít lỗi nhất):**
+                1. Vào **[github.com/settings/tokens](https://github.com/settings/tokens)** → bấm **Generate new token** → chọn **Generate new token (classic)**.
+                2. Đặt tên ghi chú (vd: `giapha-cloud`), chọn thời hạn (**90 days** hoặc **No expiration**).
+                3. Tích chọn duy nhất ô **`repo`** (Full control of private repositories).
+                4. Kéo xuống cuối bấm **Generate token** → **Copy ngay chuỗi `ghp_...` (40 ký tự)**.
+                5. Vào **Streamlit Cloud → Manage app → Settings → Secrets**, dán chuẩn như sau rồi bấm **Save**:
                 ```toml
-                GITHUB_OWNER = "ten-github-cua-ban"
-                GITHUB_REPO = "gia-pha-ho-vu"
+                GITHUB_OWNER = "ten-tai-khoan-github"
+                GITHUB_REPO = "ten-repo-gia-pha"
                 GITHUB_BRANCH = "main"
                 GITHUB_PATH = "data/vutoc_giapha.json"
-                GITHUB_TOKEN = "github_pat_..."
+                GITHUB_TOKEN = "ghp_xxxxxxxxxxxxxxxxxxxx"
                 ```
-                6. Bấm **Save** trên Streamlit Cloud (hoặc dán thẳng vào ô Token mới bên trái rồi bấm **🔍 Kiểm Tra Token**).
+                ⚠️ **Cảnh báo quan trọng:** Tuyệt đối **KHÔNG** dán Token vào file `app.py` hay file bất kỳ trên Repo GitHub — GitHub sẽ phát hiện và **tự động hủy (revoke) Token ngay lập tức**, gây ra lỗi `401 Bad credentials`!
                 """
             )
             st.markdown("</div>", unsafe_allow_html=True)
