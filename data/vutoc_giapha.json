@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 2,
+  "securityConfig": {
+    "adminPasswordHash": "89eae2501909c224c4d0deb9008e99f122d5b0acf6365f3b30b701c1871fdc22",
+    "viewerPasswordHash": "177ae887fd0cb02b7c573fa28ae9d6d4370055a8b8f2557e2519834a5c601525",
+    "requireViewerPassword": true,
+    "isDefaultAdmin": false,
+    "isDefaultViewer": false,
+    "updatedAt": "2026-12-08T17:57:14.482778"
+  },
+  "clanInfo": {
+    "name": "VŨ TỘC GIA PHẢ",
+    "subTitle": "Di Sản Đồng Bằng Sông Hồng • Nhân Hậu — Trí Tuệ",
+    "hometown": "Đồng bằng sông Hồng, Việt Nam",
+    "hoanhPhi": "Đức Lưu Quang (德 流 光)",
+    "cauDoi": "Tổ công tông đức thiên niên thịnh — Tử hiếu tôn hiền vạn đại vinh",
+    "emblemChar": "武",
+    "gateBadge": "Cổng Từ Đường Bảo Mật 2 Lớp",
+    "bannerBadge": "STREAMLIT CLOUD + GITHUB EDITION",
+    "ancestorTitle": "Đức Thủy Tổ Vũ Hồn",
+    "clanShortName": "họ Vũ"
+  },
+  "customConfig": {
+    "themePreset": "crimson",
+    "branches": [
+      "Đại Tông",
+      "Chi Giáp",
+      "Chi Ất",
+      "Chi Bính",
+      "Chi Đinh"
+    ],
+    "roleTypes": [
+      "Đích tôn",
+      "Thứ nam",
+      "Nữ tộc",
+      "Thừa tự"
+    ],
+    "fundCategories": [
+      "Quỹ Hoạt Động & Tế Lễ",
+      "Quỹ Khuyến Học – Khuyến Tài",
+      "Quỹ Tu Bổ Từ Đường"
+    ],
+    "timelineCategories": [
+      "Đại Lễ / Giỗ Tổ",
+      "Họp Mặt Gia Tộc",
+      "Tu Bổ Từ Đường & Mộ Phần",
+      "Khuyến Học – Khuyến Tài",
+      "Tư Liệu & Ảnh Xưa",
+      "Sự Kiện Khác"
+    ],
+    "annualEvents": [
+      {
+        "id": "ev_gioto",
+        "title": "Đại Lễ Giỗ Thủy Tổ Vũ Hồn (Mộ Trạch)",
+        "tag": "Đại Lễ Vũ Tộc",
+        "isSolar": false,
+        "day": 8,
+        "month": 1
+      },
+      {
+        "id": "ev_thanhminh",
+        "title": "Tiết Thanh Minh — Tảo Mộ Tổ Tiên",
+        "tag": "Tiết Lễ Cổ Truyền",
+        "isSolar": true,
+        "day": 4,
+        "month": 4
+      },
+      {
+        "id": "ev_vulan",
+        "title": "Đại Lễ Vu Lan Báo Hiếu",
+        "tag": "Tiết Lễ Cổ Truyền",
+        "isSolar": false,
+        "day": 15,
+        "month": 7
+      },
+      {
+        "id": "ev_chapho",
+        "title": "Lễ Chạp Họ & Tổng Kết Cuối Năm",
+        "tag": "Đại Lễ Vũ Tộc",
+        "isSolar": false,
+        "day": 20,
+        "month": 12
+      }
+    ],
+    "prayerTemplates": {
+      "gio_to": "Nam mô A Di Đà Phật! (3 lần)\n\nCon lạy chín phương Trời, mười phương Chư Phật, Chư Phật mười phương.\nCon kính lạy {ancestor} cùng Hội đồng Tiên Tổ nội ngoại dòng {clan_short}.\n\nHôm nay là ngày mùng 8 tháng Giêng, năm {canchi} ({year}).\nTại Từ đường dòng {clan_short} — {home}.\nToàn thể con cháu nội ngoại thành tâm sắm sửa hương hoa lễ vật kính dâng trước án.\nCúi xin Thủy Tổ cùng Chư vị Tiên Linh chứng giám lòng thành, phù hộ độ trì cho toàn tộc trên dưới thuận hòa, con cháu hiếu thảo học giỏi, vạn sự cát tường.\n\nCẩn cáo!",
+      "thanh_minh": "Nam mô A Di Đà Phật! (3 lần)\n\nCon kính lạy Chư vị Thần Linh Thổ Địa cai quản xứ này.\nCon kính lạy Hương linh Tiền nhân: {target}.\n\nHôm nay nhân Tiết Thanh Minh, năm {canchi} ({year}).\nCon cháu {clan_short} chúng con kính cẩn về trước phần mộ dọn dẹp cỏ cây, sửa sang mộ phần, dâng nén tâm hương tưởng nhớ công đức sinh thành dưỡng dục.\nCúi xin Chư vị Thần Linh và Tiên Tổ chứng giám, phù hộ dòng tộc bình an hưng thịnh.\n\nCẩn cáo!",
+      "gio_thuong": "Nam mô A Di Đà Phật! (3 lần)\n\nCon kính lạy Hoàng Thiên Hậu Thổ chư vị Tôn thần.\nCon kính lạy Tổ tiên nội ngoại {clan_short}.\nHôm nay là ngày Chính Kỵ của Cụ: {target}, năm {canchi} ({year}).\nTại: {home}.\n\nCon cháu thành kính sửa biện mâm cơm canh thanh đạm, hương đăng trà quả kính mời Hương linh Cụ cùng Chư vị Tiền nhân về thụ hưởng.\nCúi xin Tiên linh phù hộ độ trì cho con cháu luôn đoàn kết, giữ gìn gia phong {clan_short}.\n\nNam mô A Di Đà Phật!"
+    }
+  },
+  "members": [],
+  "funds": [],
+  "timeline": [],
+  "hannom": [
+    {
+      "type": "Hoành Phi Từ Đường",
+      "han": "德 流 光",
+      "phonetic": "Đức Lưu Quang",
+      "meaning": "Đức độ của tổ tiên tỏa sáng lưu truyền mãi tới muôn đời con cháu."
+    },
+    {
+      "type": "Câu Đối Đại Tự",
+      "han": "祖 功 宗 德 千 年 盛 • 子 孝 孫 賢 萬 代 榮",
+      "phonetic": "Tổ công tông đức thiên niên thịnh — Tử hiếu tôn hiền vạn đại vinh",
+      "meaning": "Công đức tổ tiên ngàn năm hưng thịnh — Con cháu hiếu thảo hiền tài muôn đời vinh hiển."
+    }
+  ],
+  "chronicle": {
+    "origin": "Dòng họ Vũ (Võ) Việt Nam khởi nguồn từ Đức Thủy Tổ Vũ Hồn tại làng Mộ Trạch (Hải Dương), phát triển hưng thịnh khắp vùng Đồng bằng sông Hồng với truyền thống \"Nhân Hậu — Trí Tuệ\", hiếu học và trọng nghĩa tình.\n\nQuản trị viên (Admin) có thể chỉnh sửa trực tiếp để ghi chép nguồn gốc chi họ nhà mình.",
+    "rules": "1. Con cháu nội ngoại lấy chữ Hiếu làm đầu, kính trên nhường dưới, giữ gìn đoàn kết gia tộc.\n2. Hằng năm vào ngày Giỗ Tổ (mùng 8 tháng Giêng Âm lịch), Tiết Thanh Minh và Lễ Chạp họ, con cháu thu xếp về Từ đường dâng hương tưởng niệm.\n3. Khuyến khích tinh thần hiếu học, đóng góp Quỹ Khuyến học – Khuyến tài để động viên thế hệ trẻ.\n4. Mọi thông tin gia phả được bảo mật 2 lớp (Mật khẩu Khách xem & Mật khẩu Admin). Chỉ Admin mới có quyền cập nhật hồ sơ, ảnh đại diện và tài chính dòng họ."
+  }
+}
